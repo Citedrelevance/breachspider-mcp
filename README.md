@@ -93,7 +93,17 @@ The key is only read from the environment. It is never logged or returned in too
 
 ### Claude Code
 
-With the key in your shell's `BREACHSPIDER_API_KEY` variable:
+**Plugin (hosted server, no install or key on your machine).** In Claude Code:
+
+```
+/plugin install breachspider --marketplace Citedrelevance/breachspider-mcp
+```
+
+It connects to `https://mcp.breachspider.com/mcp`; you sign in to BreachSpider in the browser the first time and
+approve the access. It also adds a skill that tells Claude when to use the tools and how to report results that need
+review. You can remove the connection at any time under Integrations > Connected apps in the BreachSpider app.
+
+**Local server.** With the key in your shell's `BREACHSPIDER_API_KEY` variable:
 
 ```bash
 claude mcp add breachspider -e BREACHSPIDER_API_KEY="$BREACHSPIDER_API_KEY" -- breachspider-mcp

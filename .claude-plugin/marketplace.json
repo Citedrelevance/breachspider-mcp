@@ -1,0 +1,15 @@
+{
+  "name": "breachspider",
+  "description": "BreachSpider: exact firmware-to-CVE matching for ICS/OT and IT devices.",
+  "owner": {
+    "name": "CITED Relevance LLC",
+    "url": "https://breachspider.com"
+  },
+  "plugins": [
+    {
+      "name": "breachspider",
+      "source": "./",
+      "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes."
+    }
+  ]
+}

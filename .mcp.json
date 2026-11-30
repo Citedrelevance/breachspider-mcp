@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "breachspider": {
+      "type": "http",
+      "url": "https://mcp.breachspider.com/mcp"
+    }
+  }
+}

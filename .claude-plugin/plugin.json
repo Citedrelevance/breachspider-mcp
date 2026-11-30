@@ -1,0 +1,23 @@
+{
+  "name": "breachspider",
+  "version": "0.3.3",
+  "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes. Connects Claude to the hosted BreachSpider MCP server.",
+  "author": {
+    "name": "CITED Relevance LLC",
+    "url": "https://breachspider.com"
+  },
+  "homepage": "https://breachspider.com/developers",
+  "repository": "https://github.com/Citedrelevance/breachspider-mcp",
+  "license": "MIT",
+  "keywords": [
+    "ics",
+    "ot",
+    "cve",
+    "vulnerability",
+    "firmware",
+    "scada",
+    "security"
+  ],
+  "privacyPolicyUrl": "https://breachspider.com/privacy",
+  "icon": ".claude-plugin/icon.png"
+}
