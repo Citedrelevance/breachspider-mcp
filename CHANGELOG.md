@@ -2,6 +2,14 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.3 (2026-11-30)
+
+### Added
+- `server.json`: the BreachSpider icon (512 and 192 px PNG) for the MCP Registry listing.
+- README: mcptry badge.
+
+No code changes.
+
 ## 0.3.2 (2026-11-30)
 
 ### Fixed
