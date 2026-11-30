@@ -241,6 +241,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
                 raise _fail(msg, "fix_input")
 
     @mcp.tool(
+        title="Check devices for CVEs",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -309,6 +310,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         return _envelope(api, out, privacy)
 
     @mcp.tool(
+        title="Check devices for changes",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -383,6 +385,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         return _envelope(api, out, privacy)
 
     @mcp.tool(
+        title="Get a device fix plan",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -419,6 +422,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         }, privacy)
 
     @mcp.tool(
+        title="Look up a CVE",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -441,6 +445,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         return _envelope(api, shaping.cve_record(data), {})
 
     @mcp.tool(
+        title="Check Windows patch level",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -494,6 +499,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         }, privacy)
 
     @mcp.tool(
+        title="Submit a device batch job",
         annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True),
         structured_output=False,
         description=(
@@ -538,6 +544,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         }, privacy)
 
     @mcp.tool(
+        title="Get batch job results",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
@@ -604,6 +611,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         return _envelope(api, out, {})
 
     @mcp.tool(
+        title="Search the product catalog",
         annotations=_READ_ONLY,
         structured_output=False,
         description=(

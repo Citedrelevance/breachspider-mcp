@@ -2,6 +2,22 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.2 (2026-11-30)
+
+### Fixed
+- Demo mode: when the API refuses a device that is not one of the examples (403 `DEMO_EXAMPLES_ONLY`), the message
+  now keeps the API's list of example devices, and the agent is told to offer one of them instead of only being told
+  the call cannot work. Other demo refusals no longer tell the user to start a trial where a trial key cannot help.
+
+### Added
+- A `title` on every tool (shown by MCP clients and required by the Claude connector directory).
+- `server.json` for the official MCP Registry (name `com.breachspider/mcp`) and the matching `mcp-name` line in the
+  README.
+- README: "Try it with no key" section; "Free trial" project link.
+
+### Changed
+- Trial links point straight to the trial form, https://breachspider.com/developers/start.
+
 ## 0.3.1 (2026-11-12)
 
 ### Fixed

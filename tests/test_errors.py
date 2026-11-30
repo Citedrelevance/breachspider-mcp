@@ -25,7 +25,7 @@ def _err(server, mocked, status, body, tool="correlate_devices", args=ASSET, url
 
 
 def _assert_trial_links(msg):
-    assert "https://breachspider.com/developers" in msg
+    assert "https://breachspider.com/developers/start" in msg
     assert "Talk to us" in msg
 
 
@@ -127,7 +127,46 @@ def test_demo_forbidden_mentions_demo(demo_server, mocked):
     mocked.add(responses.POST, CORRELATE, json=error_body("FORBIDDEN", "nope"), status=403)
     err, msg = call(demo_server, "correlate_devices", ASSET)
     assert err and "demo mode: public example access only" in msg
-    assert "free trial at https://breachspider.com/developers" in msg and "partner keys, talk to us" in msg
+    assert "free trial at https://breachspider.com/developers/start" in msg and "partner keys, talk to us" in msg
+    assert "Offer to run one of those examples" not in msg   # no example list in a plain 403
+
+
+DEMO_EXAMPLES_MSG = ("Demo mode covers example devices only: Moxa EDS-518A V3.5; Siemens SCALANCE XC208 V4.2.0; "
+                     "Siemens SCALANCE X200 5.2.0; Rockwell Automation 1756-EN2TR Series C 11.002; Schneider Electric "
+                     "EGX150/Link150 Ethernet Gateway 5.0.24; ABB AC500 CPU Firmware 3.8.0. To check your own devices, "
+                     "start a free trial at https://breachspider.com/developers.")
+
+
+def _demo_examples_body():
+    """The live API's 403 body (checked 2026-11-30): retry guidance says use_different_key."""
+    body = error_body("DEMO_EXAMPLES_ONLY", DEMO_EXAMPLES_MSG, {"code": "DEMO_EXAMPLES_ONLY", "max": 6})
+    body["error"].update({"retryable": False, "action": "use_different_key", "retry_after_seconds": None})
+    return body
+
+
+def test_demo_examples_only_keeps_example_list(demo_server, mocked):
+    mocked.add(responses.POST, CORRELATE, json=_demo_examples_body(), status=403)
+    err, msg = call(demo_server, "correlate_devices", ASSET)
+    assert err and "Moxa EDS-518A V3.5" in msg and "ABB AC500 CPU Firmware 3.8.0." in msg
+    assert "https://breachspider.com/developers/start" in msg
+    assert "To check your own devices" not in msg      # the API's own trial sentence is replaced, not repeated
+    assert _text(msg).startswith("Do not retry this call unchanged; demo mode covers only the example devices listed.")
+    assert "Offer to run one of those examples" in msg
+    assert _guidance_line(msg)["action"] == "use_different_key"
+
+
+def test_non_demo_403_unchanged(keyed_server, mocked):
+    mocked.add(responses.POST, CORRELATE, json=_demo_examples_body(), status=403)
+    err, msg = call(keyed_server, "correlate_devices", ASSET)
+    assert err and f"Not allowed for this key (403): {DEMO_EXAMPLES_MSG}" in msg
+    assert "Offer to run one of those examples" not in msg
+
+
+def test_every_tool_has_a_title(keyed_server, demo_server):
+    for server in (keyed_server, demo_server):
+        tools = list_tools(server)
+        assert len(tools) == 8
+        assert all(t.title and t.title.strip() for t in tools), [(t.name, t.title) for t in tools]
 
 
 def test_key_never_echoed_even_if_server_does(keyed_server, mocked):

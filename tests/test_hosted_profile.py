@@ -94,3 +94,12 @@ def test_instructions_say_refused_not_stripped(hosted):
 def test_hosted_needs_auth_not_demo():
     with pytest.raises(ValueError):
         build_server(API(api_key="", base_url=BASE), hosted=True)
+
+
+def test_hosted_titles_and_hints_match_local(hosted, keyed_server):
+    """The Claude connector directory needs a title and readOnlyHint/destructiveHint on every hosted tool."""
+    local = {t.name: t for t in list_tools(keyed_server)}
+    for t in list_tools(hosted):
+        assert t.title and t.title == local[t.name].title, t.name
+        a = t.annotations.model_dump(by_alias=True)   # readOnlyHint / destructiveHint on the wire
+        assert a.get("readOnlyHint") is not None and a.get("destructiveHint") is not None, (t.name, a)

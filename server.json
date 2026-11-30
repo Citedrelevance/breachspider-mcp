@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.breachspider/mcp",
+  "title": "BreachSpider",
+  "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes. No CPE needed.",
+  "version": "0.3.2",
+  "websiteUrl": "https://breachspider.com/developers",
+  "repository": { "url": "https://github.com/Citedrelevance/breachspider-mcp", "source": "github" },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "breachspider-mcp",
+      "version": "0.3.2",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "BREACHSPIDER_API_KEY",
+          "description": "BreachSpider API key (free 14-day trial at https://breachspider.com/developers/start). Leave unset for demo mode with example devices only.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.breachspider.com/mcp" }
+  ]
+}

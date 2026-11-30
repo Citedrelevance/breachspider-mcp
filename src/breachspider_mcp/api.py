@@ -17,6 +17,7 @@ from breachspider import exceptions as bs_exc
 
 DEFAULT_BASE_URL = "https://breachspider.com"
 DEVELOPERS_URL = "https://breachspider.com/developers"
+TRIAL_URL = "https://breachspider.com/developers/start"
 CONTACT_URL = "mailto:joshua@citedrelevance.com?subject=BreachSpider%20API%20scoping"
 DEMO_NOTICE = "demo mode: public example access only"
 
@@ -161,9 +162,13 @@ def agent_sentence(g: Dict[str, Any], e: Optional[Exception] = None, demo: bool 
                     "Tell the user to ask BreachSpider for a key with wider access.")
         return "Do not retry this call. Tell the user to contact BreachSpider."
     if action == "use_different_key":
+        if demo and code == "DEMO_EXAMPLES_ONLY":
+            return ("Do not retry this call unchanged; demo mode covers only the example devices listed. "
+                    "Offer to run one of those examples, and tell the user that their own devices need a free trial "
+                    "key in BREACHSPIDER_API_KEY.")
         if demo:
             return ("Do not retry this call; demo mode cannot do this. "
-                    "Tell the user to start a free trial and set BREACHSPIDER_API_KEY to the trial key.")
+                    "Tell the user which kind of API key the message says this needs.")
         if code == "TRIAL_REQUIRED":
             return ("Do not retry this call; checking your own devices needs a trial key. "
                     "Tell the user to start a free trial and set BREACHSPIDER_API_KEY to the trial key.")
@@ -179,7 +184,7 @@ def format_failure(sentence: str, message: str, g: Dict[str, Any]) -> str:
 
 def _trial_links(detail: Dict[str, Any]) -> str:
     contact = detail.get("contact_url") or CONTACT_URL
-    return f"Start or manage a trial at {DEVELOPERS_URL}. Talk to us: {contact}"
+    return f"Start a trial at {TRIAL_URL}. Talk to us: {contact}"
 
 
 def error_message(e: Exception, demo: bool = False) -> str:
@@ -235,8 +240,11 @@ def error_message(e: Exception, demo: bool = False) -> str:
                 f"Keys are managed at {DEVELOPERS_URL}.")
     if status == 403:
         if demo:
-            return (f"This is not available in {DEMO_NOTICE}. For your own devices, start a free trial at "
-                    f"{DEVELOPERS_URL} and set BREACHSPIDER_API_KEY to the trial key. For partner keys, "
+            examples = ""
+            if code == "DEMO_EXAMPLES_ONLY" and server_msg:   # keep the API's list of example devices that work
+                examples = " " + server_msg.split(" To check your own devices")[0].strip()
+            return (f"This is not available in {DEMO_NOTICE}.{examples} For your own devices, start a free trial at "
+                    f"{TRIAL_URL} and set BREACHSPIDER_API_KEY to the trial key. For partner keys, "
                     f"talk to us: {CONTACT_URL}")
         return f"Not allowed for this key (403): {server_msg}{rid}"
     if status == 404:

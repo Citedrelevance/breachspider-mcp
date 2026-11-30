@@ -1,5 +1,9 @@
 # BreachSpider MCP server
 
+<!-- mcp-name: com.breachspider/mcp -->
+
+[![BreachSpider MCP server](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp)
+
 A local, read only [MCP](https://modelcontextprotocol.io) server that lets AI agents (Claude Code, Claude Desktop,
 Cursor and any other MCP client) check industrial and IT devices against the
 [BreachSpider](https://breachspider.com/developers) device API.
@@ -59,15 +63,29 @@ on your path.
 To run it without installing, install [uv](https://docs.astral.sh/uv/getting-started/installation/) first, then use
 `uvx breachspider-mcp` wherever this README uses `breachspider-mcp`.
 
+## Try it with no key
+
+With no key the server runs in demo mode on six example devices. Ask your agent:
+
+> Check a Moxa EDS-518A on firmware V3.5 for vulnerabilities.
+
+It returns three CVEs (CVE-2024-9137, CVE-2024-7695, CVE-2024-9404) with the fix, security patch 3.11.2, and
+Moxa's advisory. Example devices: Moxa EDS-518A V3.5; Siemens SCALANCE XC208 V4.2.0; Siemens SCALANCE X200 5.2.0;
+Rockwell Automation 1756-EN2TR Series C 11.002; Schneider Electric EGX150/Link150 Ethernet Gateway 5.0.24;
+ABB AC500 CPU Firmware 3.8.0.
+
+To check your own devices, [start a free 14 day trial](https://breachspider.com/developers/start)
+(750 device checks, no card).
+
 ## API key
 
 Set `BREACHSPIDER_API_KEY` to your key. Get a free 14 day trial key at
-[breachspider.com/developers](https://breachspider.com/developers).
+[breachspider.com/developers/start](https://breachspider.com/developers/start).
 
 With no key the server runs in **demo mode: public example access only**, using a short lived public demo token.
 Every result says so. For your own devices, start a free trial at
-[breachspider.com/developers](https://breachspider.com/developers); for partner keys, use "Talk to us" on the same
-page.
+[breachspider.com/developers/start](https://breachspider.com/developers/start); for partner keys, use "Talk to us" on
+[breachspider.com/developers](https://breachspider.com/developers).
 
 The key is only read from the environment. It is never logged or returned in tool output.
 
