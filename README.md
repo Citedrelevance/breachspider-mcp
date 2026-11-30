@@ -2,7 +2,7 @@
 
 <!-- mcp-name: com.breachspider/mcp -->
 
-[![BreachSpider MCP server](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp)
+[![BreachSpider MCP server](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp) [![mcptry](https://mcptry.com/badge/com.breachspider/mcp)](https://mcptry.com/servers/com.breachspider/mcp)
 
 A local, read only [MCP](https://modelcontextprotocol.io) server that lets AI agents (Claude Code, Claude Desktop,
 Cursor and any other MCP client) check industrial and IT devices against the
