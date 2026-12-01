@@ -150,7 +150,7 @@ Add the same block to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` 
 
 ## Agent frameworks
 
-Runnable examples for LangChain / LangGraph, the OpenAI Agents SDK, Google ADK and n8n are in
+Runnable examples for LangChain / LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI and n8n are in
 [examples/](examples/).
 
 ## Example question
