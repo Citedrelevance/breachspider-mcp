@@ -5,7 +5,7 @@
 | [langchain_agent.py](langchain_agent.py) | LangChain / LangGraph | local MCP server (stdio) via `langchain-mcp-adapters` |
 | [openai_agents.py](openai_agents.py) | OpenAI Agents SDK | local MCP server (stdio) via `MCPServerStdio` |
 | [google_adk_agent.py](google_adk_agent.py) | Google ADK | local MCP server (stdio) via `McpToolset` |
-| [crewai_agent.py](crewai_agent.py) | CrewAI | local MCP server (stdio) via \`MCPServerAdapter\` |
+| [crewai_agent.py](crewai_agent.py) | CrewAI | local MCP server (stdio) via `MCPServerAdapter` |
 | [n8n.md](n8n.md) | n8n | REST API with an HTTP Request node (or the [n8n node](https://github.com/Citedrelevance/n8n-nodes-breachspider)) |
 
 Each Python example runs in demo mode (example devices only) without `BREACHSPIDER_API_KEY`; set the key to check
