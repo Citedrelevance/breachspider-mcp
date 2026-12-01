@@ -3,7 +3,7 @@
   "name": "com.breachspider/mcp",
   "title": "BreachSpider",
   "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes. No CPE needed.",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "websiteUrl": "https://breachspider.com/developers",
   "icons": [
     { "src": "https://breachspider.com/icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] },
@@ -15,7 +15,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "breachspider-mcp",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {

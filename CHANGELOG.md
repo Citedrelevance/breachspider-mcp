@@ -2,6 +2,16 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.4 (2026-12-01)
+
+### Changed
+- README: the tools table lists `search_products` (the eighth tool), with the catalog endpoints it calls and the key
+  it needs. Documentation only.
+- Release tag now includes `gemini-extension.json` and the Claude Code plugin files, so the Gemini CLI extension
+  gallery can index the extension.
+
+No code changes.
+
 ## 0.3.3 (2026-11-30)
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "breachspider",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes. Connects Claude to the hosted BreachSpider MCP server.",
   "author": {
     "name": "CITED Relevance LLC",
