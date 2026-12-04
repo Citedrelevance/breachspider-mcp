@@ -78,7 +78,8 @@ Rockwell Automation 1756-EN2TR Series C 11.002; Schneider Electric EGX150/Link15
 ABB AC500 CPU Firmware 3.8.0.
 
 To check your own devices, [start a free 14 day trial](https://breachspider.com/developers/start)
-(750 device checks, no card).
+(750 device checks, no card). Monthly plans cover every integration:
+[see plans and pricing](https://breachspider.com/developers/pricing).
 
 ## API key
 

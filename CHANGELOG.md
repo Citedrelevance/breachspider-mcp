@@ -2,6 +2,19 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.5 (2026-12-04)
+
+### Added
+- Each finding has `applicability` (confirmed, possible or likely not affected), its reason and the fix class; each device
+  has `applicability_counts` and `source_conflicts`.
+- `page` on `correlate_devices` and `check_windows_host`: every finding is reachable, past 100.
+- The fix plan says whether it is `complete` and names the CVEs `not_cleared`.
+- `check_windows_host` returns Microsoft's `latest_update`, with its source and prerequisites.
+- The descriptions of `correlate_devices` and `get_fix_plan` say when to use each one.
+
+### Fixed
+- A used-up plan or daily limit says so and is not retryable; it was reported as a temporary rate limit.
+
 ## 0.3.4 (2026-12-01)
 
 ### Changed

@@ -184,9 +184,9 @@ async def _batch_call(api: API, method: str, path: str, on_404: str, **kw: Any) 
         raise ToolError(format_failure(e.sentence, e.message, e.guidance)) from None
 
 
-def _correlate_body(assets, *, page_size: int, confirmed_only=False, known_exploited_only=False,
+def _correlate_body(assets, *, page_size: int, page: int = 1, confirmed_only=False, known_exploited_only=False,
                     fix_available_only=False) -> Dict[str, Any]:
-    options: Dict[str, Any] = {"cve_page": 1, "cve_page_size": page_size, "include_capec": False}
+    options: Dict[str, Any] = {"cve_page": page, "cve_page_size": page_size, "include_capec": False}
     if confirmed_only:
         options["confirmed_only"] = True
     if known_exploited_only:
@@ -246,7 +246,8 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         structured_output=False,
         description=(
             "Find the CVEs that affect specific devices at their exact firmware or software version. Use this for "
-            "any specific device and firmware. Send vendor, product and version exactly as the inventory says; no "
+            "the first check of any device, or when the CVEs themselves are wanted. For a device you already hold a "
+            "result_hash for, use check_changes. Send vendor, product and version exactly as the inventory says; no "
             "CPE is needed. Returns, per device: how it resolved, data coverage, an honest assessment, warnings, "
             "needs_review, result_hash (keep it for check_changes), the fix plan, and the top findings in priority "
             "order (known-exploited and confirmed first). Each finding gives the affected range with its source, the "
@@ -256,7 +257,9 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
             "firmware (current or behind, latest version, security notes from the releases it misses). Zero CVEs "
             "on an unsupported device is not secure: future vulnerabilities will not be fixed. "
             "Report needs_review and partial coverage honestly and never call an empty, unresolved "
-            "or partial result clean. Never send host names, IP or MAC addresses, user names or site names; such "
+            "or partial result clean. Each finding has applicability: only CONFIRMED_AFFECTED is confirmed; POSSIBLY_AFFECTED "
+            "needs a check, and applicability_reason says which. A fix plan with complete false leaves the CVEs in "
+            "not_cleared open. Never send host names, IP or MAC addresses, user names or site names; such "
             "fields are stripped and listed under privacy."
 
             " If a call fails, the error starts with what to do and ends with retry_guidance (retryable, "
@@ -269,6 +272,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         known_exploited_only: Annotated[bool, Field(description="Only known-exploited CVEs.")] = False,
         fix_available_only: Annotated[bool, Field(description="Only CVEs with a fix available.")] = False,
         max_findings: Annotated[int, Field(ge=1, le=MAX_FINDINGS, description="Findings returned per device, highest priority first.")] = 25,
+        page: Annotated[int, Field(ge=1, le=1000, description="Page of findings, for devices with has_more true. Keep max_findings the same.")] = 1,
     ) -> Dict[str, Any]:
         if cap_dev and len(assets) > cap_dev:
             # Audit M6 (2026-11-02): over the cap is a reduce_batch error with retry guidance, not a raw schema error.
@@ -292,7 +296,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
                                                                       for e in row_errors[:10]) + ".", "fix_input")
         filtered = bool(confirmed_only or known_exploited_only or fix_available_only)
         body = await _call(api, "POST", CORRELATE_PATH, _correlate_body(
-            sendable, page_size=max_findings, confirmed_only=confirmed_only,
+            sendable, page_size=max_findings, page=page, confirmed_only=confirmed_only,
             known_exploited_only=known_exploited_only, fix_available_only=fix_available_only))
         data = body.get("data") or {}
         results = [shaping.asset_result(r, filtered) for r in data.get("results") or []]
@@ -389,7 +393,8 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
         annotations=_READ_ONLY,
         structured_output=False,
         description=(
-            "Fix plan for one device: fix groups (which update clears which CVEs) and the fix plan (the single step "
+            "Use this when only the update is wanted ('what do I install on this device?'); it lists no CVE details, so "
+            "use correlate_devices to see the findings. Fix plan for one device: fix groups (which update clears which CVEs) and the fix plan (the single step "
             "that clears the known-exploited CVEs, and the one that clears everything fixable). Send vendor, product "
             "and version exactly as the inventory says. Says so plainly when the device did not resolve or coverage "
             "is partial. Never send host names, IP or MAC addresses, user names or site names."
@@ -467,6 +472,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
     async def check_windows_host(
         assets: Annotated[List[WH], Field(min_length=1, description=f"Windows hosts to check, at most {cap_win}.", json_schema_extra={"maxItems": cap_win})],
         max_findings: Annotated[int, Field(ge=1, le=MAX_FINDINGS, description="Open and needs review findings returned per host, highest priority first.")] = 25,
+        page: Annotated[int, Field(ge=1, le=1000, description="Page of findings, for hosts with has_more true. Keep max_findings the same.")] = 1,
     ) -> Dict[str, Any]:
         if api.demo:
             raise _fail(f"check_windows_host is not available in {DEMO_NOTICE}, and trial keys cannot use it "
@@ -485,7 +491,7 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
                 h["kb_source"] = "reported"
         body = await _call(api, "POST", WINDOWS_PATH, {
             "windows_hosts": cleaned,
-            "options": {"include_cleared": False, "cve_page": 1, "cve_page_size": max_findings, "sort": "priority"}})
+            "options": {"include_cleared": False, "cve_page": page, "cve_page_size": max_findings, "sort": "priority"}})
         data = body.get("data") or {}
         rejected = [{"asset_id": r.get("asset_id"),
                      "errors": [shaping.cap(e.get("message")) for e in r.get("errors") or []]}

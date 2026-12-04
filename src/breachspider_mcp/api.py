@@ -157,6 +157,9 @@ def agent_sentence(g: Dict[str, Any], e: Optional[Exception] = None, demo: bool 
         if code == "TRIAL_ENDED":
             return ("Do not retry this call; the trial has ended. "
                     "Tell the user to start a new trial or ask for a partner key.")
+        if code == "CREDITS_EXHAUSTED":
+            return ("Do not retry this call; the account has no device checks left for it. "
+                    "Tell the user to see their plan and options at https://breachspider.com/developers/billing.")
         if code in ("PARTNER_SCOPE", "TRIAL_SCOPE"):
             return ("Do not retry this call; this key cannot use this endpoint. "
                     "Tell the user to ask BreachSpider for a key with wider access.")
@@ -255,6 +258,8 @@ def error_message(e: Exception, demo: bool = False) -> str:
                 + ". Split the list and call again.")
     if status == 422:
         return f"The API rejected the request: {server_msg}{rid}"
+    if status == 429 and code in ("CREDITS_EXHAUSTED", "LOOKUP_LIMIT", "FEED_LIMIT"):
+        return f"{code}: {server_msg}{rid}"
     if status == 429:                           # the agent sentence in front says when to retry
         return f"Rate limited by the API (429).{rid}"
     if status >= 500:

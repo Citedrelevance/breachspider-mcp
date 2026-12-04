@@ -109,6 +109,8 @@ def finding(c: Dict[str, Any]) -> Dict[str, Any]:
         "priority_rank": c.get("priority_rank"),
         "priority_reason": c.get("priority_reason"),
         "match_tier": c.get("match_tier"),
+        "applicability": c.get("applicability"),
+        "applicability_reason": cap(c.get("applicability_reason")),
         "severity": cvss.get("severity"),
         "cvss": cvss.get("score"),
         "known_exploited": bool(expl.get("kev_flagged")),
@@ -121,6 +123,7 @@ def finding(c: Dict[str, Any]) -> Dict[str, Any]:
             "source": fix.get("source"),
             "document": fix.get("document"),
             "derived_from_range": True if fix.get("derived") else None,
+            "class": c.get("remediation_class"),
         }),
         "affected_range": affected_range(c.get("affected_range") or {}),
         "advisory_guidance": _guidance(c.get("advisory_guidance") or []),
@@ -293,7 +296,10 @@ def fix_plan(plan: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             return None
         return _drop_empty({"fix": s.get("fix"), "source": s.get("source"),
                             "derived_from_range": True if s.get("derived") else None,
-                            "clears": s.get("clears"), "note": cap(s.get("note"))})
+                            "clears": s.get("clears"), "note": cap(s.get("note")),
+                            # what stays open at the named version: an agent must never call it fully fixed
+                            "target": s.get("target"), "complete": s.get("complete"),
+                            "not_cleared": (s.get("not_cleared") or [])[:100]})
 
     out = {
         "to_clear_known_exploited": step(plan.get("to_clear_known_exploited")),
@@ -327,6 +333,10 @@ def asset_result(r: Dict[str, Any], filtered: bool) -> Dict[str, Any]:
         "status_hash": r.get("status_hash"),
         "status_facts": r.get("status_facts"),
         "total": total,
+        "applicability_counts": r.get("applicability_counts"),
+        "source_conflicts": [x for w in r.get("warnings") or [] if isinstance(w, dict)
+                             for x in (w.get("conflicts") or [])][:20],
+        "page": page.get("page") or 1,
         "has_more": bool(page.get("has_more")),
         "fix_plan": fix_plan(r.get("fix_plan")),
         "findings": [finding(c) for c in cves],
@@ -346,12 +356,15 @@ def asset_result(r: Dict[str, Any], filtered: bool) -> Dict[str, Any]:
         out["total_unfiltered"] = page.get("total_unfiltered")
     if out["has_more"] and total:
         # Finding 5 (2026-11-02): say plainly that the list is cut short, so it is never read as the whole picture.
-        out["findings_note"] = (f"Showing the top {len(out['findings'])} of {total} findings by priority. The fix plan "
-                                f"covers all {total}; raise max_findings (up to 100) to see more in detail.")
+        out["findings_note"] = (f"Showing {len(out['findings'])} of {total} findings by priority (page {out['page']}). The fix "
+                                f"plan covers all {total}; call again with page={out['page'] + 1} and the same max_findings for the rest.")
     if status == "ambiguous":
         out["candidates"] = _candidates(r.get("candidates") or [])
     if coverage is None:
         out.pop("coverage")
+    for k in ("applicability_counts", "source_conflicts"):
+        if not out[k]:
+            out.pop(k)
     return out
 
 
@@ -435,7 +448,7 @@ def windows_assessment(h: Dict[str, Any]) -> str:
         if review:
             parts.append(f"{review} need{'s' if review == 1 else ''} review (Microsoft's data does not decide them for "
                          f"this build; confirm before treating them as open or fixed)")
-        msg = "; ".join(parts) + f". {cleared} cleared by installed updates."
+        msg = "; ".join(parts) + f". {cleared} already fixed on this host."
     else:
         msg = (f"No open or needs review CVEs for this build in Microsoft's data ({cleared} cleared). This covers "
                f"Microsoft's published Windows CVEs for this exact build, not third party software on the host.")
@@ -485,6 +498,9 @@ def windows_host_result(h: Dict[str, Any]) -> Dict[str, Any]:
         "labels": h.get("labels") or None,
         "assessment": windows_assessment(h),
         "counts": h.get("counts"),
+        "latest_update": h.get("servicing"),
+        "page": page.get("page") or 1,
+        "has_more": bool(page.get("has_more")),
         "findings_shown": len(cves),
         "findings_total": page.get("total", len(cves)),
         "findings": [windows_finding(c) for c in cves],
