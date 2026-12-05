@@ -18,7 +18,7 @@ from breachspider import exceptions as bs_exc
 DEFAULT_BASE_URL = "https://breachspider.com"
 DEVELOPERS_URL = "https://breachspider.com/developers"
 TRIAL_URL = "https://breachspider.com/developers/start"
-CONTACT_URL = "mailto:joshua@citedrelevance.com?subject=BreachSpider%20API%20scoping"
+CONTACT_URL = "mailto:sales@breachspider.com?subject=BreachSpider%20API%20scoping"
 DEMO_NOTICE = "demo mode: public example access only"
 
 CORRELATE_PATH = "/api/v1/assets/correlate-cves"

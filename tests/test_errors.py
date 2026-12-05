@@ -12,7 +12,7 @@ from breachspider_mcp.server import INSTRUCTIONS, build_server
 from conftest import BASE, CHECK, CORRELATE, TEST_KEY, call, error_body, list_tools
 
 ASSET = {"assets": [{"vendor": "Moxa", "product": "EDS-518A", "version": "3.5"}]}
-CONTACT = "mailto:joshua@citedrelevance.com?subject=BreachSpider%20API%20scoping"
+CONTACT = "mailto:sales@breachspider.com?subject=BreachSpider%20API%20scoping"
 
 
 def _err(server, mocked, status, body, tool="correlate_devices", args=ASSET, url=CORRELATE, method=responses.POST,
