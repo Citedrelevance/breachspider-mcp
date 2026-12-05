@@ -152,6 +152,10 @@ Add the same block to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` 
 }
 ```
 
+## Prefer plain HTTP?
+
+Try the same device checks in the [BreachSpider Postman workspace](https://www.postman.com/breachspider-2399310/breachspider-api). The example devices need no key.
+
 ## Agent frameworks
 
 Runnable examples for LangChain / LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI and n8n are in
