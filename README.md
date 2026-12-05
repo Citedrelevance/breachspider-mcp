@@ -1,5 +1,7 @@
 # BreachSpider MCP server
 
+<p align="center"><img src="https://raw.githubusercontent.com/Citedrelevance/breachspider-mcp/main/assets/breachspider-mcp-logo-256.png" alt="BreachSpider MCP server logo" width="160" height="160"></p>
+
 <!-- mcp-name: com.breachspider/mcp -->
 
 [![BreachSpider MCP server](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Citedrelevance/breachspider-mcp) [![mcptry](https://mcptry.com/badge/com.breachspider/mcp)](https://mcptry.com/servers/com.breachspider/mcp)

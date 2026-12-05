@@ -2,6 +2,12 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+- New BreachSpider MCP server logo: README header, Claude Code plugin icon, OpenAI plugin logo, and the MCP Registry
+  icons in `server.json` (hosted in `assets/`; the registry picks them up with the next published version).
+
 ## 0.3.5 (2026-12-04)
 
 ### Added
