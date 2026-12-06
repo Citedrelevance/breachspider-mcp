@@ -130,7 +130,22 @@ def guidance_of(e: Exception) -> Dict[str, Any]:
     detail = getattr(e, "detail", None)
     if isinstance(detail, dict) and detail.get("max") is not None:
         g["max"] = detail["max"]
+    if integration_scope_reason(e):                     # 0.3.6: the key is fine; only a read-only key needs another key
+        g.update(retryable=False, retry_after_seconds=None,
+                 action="use_different_key" if integration_scope_reason(e) == "key_read_only" else "contact_us")
     return g
+
+
+def integration_scope_reason(e: Optional[Exception]) -> Optional[str]:
+    """route_not_included / key_read_only / account_read_only for a 403 INTEGRATION_SCOPE, else None. The API sends
+    `reason` from 2026-12-06; before that, a write refused for a read-only key or account is told apart by its message."""
+    if (getattr(e, "code", None) or "").upper() != "INTEGRATION_SCOPE":
+        return None
+    detail = getattr(e, "detail", None)
+    detail = detail if isinstance(detail, dict) else {}
+    if detail.get("reason") in ("route_not_included", "key_read_only", "account_read_only"):
+        return detail["reason"]
+    return "read_only" if "read-write" in (getattr(e, "message", "") or "") else "route_not_included"
 
 
 def agent_sentence(g: Dict[str, Any], e: Optional[Exception] = None, demo: bool = False) -> str:
@@ -139,6 +154,21 @@ def agent_sentence(g: Dict[str, Any], e: Optional[Exception] = None, demo: bool 
     code = (getattr(e, "code", None) or "").upper()
     detail = getattr(e, "detail", None)
     detail = detail if isinstance(detail, dict) else {}
+    scope = integration_scope_reason(e)
+    if scope == "key_read_only":
+        return ("Do not retry this call with this key; the key is read-only. The account has read-write integration "
+                "access, so tell the user to create a read-write key at https://breachspider.com/developers/billing "
+                "and set BREACHSPIDER_API_KEY to it.")
+    if scope in ("account_read_only", "read_only"):
+        return ("Do not retry this call; adding assets needs read-write integration access, which this account or key "
+                "does not have. The key itself is valid for the other tools. Tell the user to ask their BreachSpider "
+                "contact for read-write access.")
+    if scope == "route_not_included":
+        return ("Do not retry this call; this action is not included in integration testing access. The key itself is "
+                "valid: correlate_devices, check_changes, get_fix_plan, lookup_cve, check_windows_host and "
+                "search_products work with it. For long inventories, send the devices in several correlate_devices "
+                "calls instead. Tell the user that batch jobs need a partner licence or a customer plan: "
+                f"{CONTACT_URL}")
     if g.get("retryable"):
         after = g.get("retry_after_seconds")
         return f"Retry after {after} seconds." if after else "Retry after a few seconds."

@@ -2,9 +2,20 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.3.6 (2026-12-06)
+
+### Fixed
+- An integration testing key refused with 403 `INTEGRATION_SCOPE` (for example by `submit_device_batch`, since batch
+  jobs are not included) used to tell the agent "the API key was refused. Tell the user to check
+  BREACHSPIDER_API_KEY", although the key is valid. The agent now hears that the action is not included in
+  integration testing, which tools the key can use, and that batch jobs need a partner licence or a customer plan.
+  `retry_guidance` is `{"retryable": false, "action": "contact_us"}`; a write refused only because the key is
+  read-only (the account has read-write access) gets `use_different_key` and is told to create a read-write key.
 
 ### Changed
+- README: an "Integration testing keys" section with the limits, the tools that work and what is not included;
+  `search_products` and `check_windows_host` list the key types that can use them (partner keys can search products
+  since 2026-12-03).
 - New BreachSpider MCP server logo: README header, Claude Code plugin icon, OpenAI plugin logo, and the MCP Registry
   icons in `server.json` (hosted in `assets/`; the registry picks them up with the next published version).
 

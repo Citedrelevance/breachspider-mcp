@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 import responses
 
 from conftest import BASE, TEST_KEY, call, error_body, fixture, list_tools
@@ -127,3 +129,27 @@ def test_submit_replay_status_normalized(keyed_server, mocked):
     mocked.add(responses.POST, BATCH, status=200, json={"data": {"job_id": JID, "status": "complete"}})
     err, out = call(keyed_server, "submit_device_batch", {"assets": [{"vendor": "Moxa", "product": "EDS-518A"}]})
     assert not err and out["status"] == "succeeded"
+
+
+INT_ROUTE_MSG = ("This action is not part of integration testing. Integration testing keys can check devices ...")
+
+
+@pytest.mark.parametrize("detail,action", [
+    ({"code": "INTEGRATION_SCOPE", "error": "integration_scope", "reason": "route_not_included", "message": INT_ROUTE_MSG},
+     "contact_us"),
+    # the API before 2026-12-06: no reason, and the guidance said use_different_key
+    ({"code": "INTEGRATION_SCOPE", "error": "integration_scope", "message": "Integration testing keys can check ..."},
+     "use_different_key"),
+])
+def test_submit_with_integration_key_says_scope_not_bad_key(keyed_server, mocked, detail, action):
+    """0.3.6: batch jobs are not part of integration testing. The agent must hear that the key is valid and the action is
+    not included, never "check BREACHSPIDER_API_KEY", and the retry guidance must say contact_us, not retry."""
+    body = error_body("INTEGRATION_SCOPE", detail["message"], detail)
+    body["error"].update({"retryable": False, "retry_after_seconds": None, "action": action})
+    mocked.add(responses.POST, BATCH, status=403, json=body)
+    err, msg = call(keyed_server, "submit_device_batch", {"assets": [{"vendor": "Moxa", "product": "EDS-518A", "version": "3.5"}]})
+    assert err
+    assert "check BREACHSPIDER_API_KEY" not in msg and "was refused" not in msg
+    assert "not included in integration testing" in msg and "The key itself is valid" in msg
+    g = json.loads(msg.rsplit("retry_guidance: ", 1)[1])
+    assert g == {"retryable": False, "retry_after_seconds": None, "action": "contact_us"}

@@ -335,3 +335,35 @@ def test_check_changes_timeout_says_split_into_50(keyed_server, mocked):
 
 def test_check_changes_documents_its_real_cost():
     assert "0.2 seconds per distinct device" in INSTRUCTIONS
+
+
+ENV_URL = f"{BASE}/api/v1/environments"
+
+
+@pytest.mark.parametrize("reason,message,action,expect,absent", [
+    ("key_read_only", "This API key is read-only. Your account has read-write integration access: ...",
+     "use_different_key", "create a read-write key", "ask their BreachSpider contact"),
+    ("account_read_only", "Adding assets needs read-write integration access, and this account's ... read-only.",
+     "contact_us", "ask their BreachSpider contact for read-write access", "create a read-write key"),
+])
+def test_integration_write_refusals_tell_key_from_account(reason, message, action, expect, absent):
+    """0.3.6: the agent sentence and guidance follow the API's reason (the MCP server has no write tool, so this is
+    checked on the shared failure path)."""
+    from breachspider import exceptions as bs_exc
+    from breachspider_mcp.api import agent_sentence, guidance_of
+    e = bs_exc.ScopeError(message, status_code=403, code="INTEGRATION_SCOPE", retryable=False, action=action,
+                          detail={"code": "INTEGRATION_SCOPE", "reason": reason, "message": message})
+    g = guidance_of(e)
+    s = agent_sentence(g, e)
+    assert g["action"] == action and g["retryable"] is False
+    assert expect in s and absent not in s and "check BREACHSPIDER_API_KEY" not in s
+
+
+def test_integration_scope_on_lookup_is_scope_not_bad_key(keyed_server, mocked):
+    detail = {"code": "INTEGRATION_SCOPE", "error": "integration_scope", "reason": "route_not_included", "message": "no"}
+    body = error_body("INTEGRATION_SCOPE", "This action is not part of integration testing.", detail)
+    body["error"].update({"retryable": False, "retry_after_seconds": None, "action": "contact_us"})
+    msg = _err(keyed_server, mocked, 403, body, tool="lookup_cve", args={"cve_id": "CVE-2024-9137"},
+               url=f"{BASE}/api/v1/cves/CVE-2024-9137", method=responses.GET)
+    assert "not included in integration testing" in msg and "check BREACHSPIDER_API_KEY" not in msg
+    assert _guidance_line(msg)["action"] == "contact_us"

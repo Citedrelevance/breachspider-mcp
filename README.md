@@ -30,11 +30,13 @@ strings needed.
 All are read only except `submit_device_batch`, which queues a job and uses the key's quota. The first four use the three endpoints a trial key can call:
 `POST /api/v1/assets/correlate-cves`, `POST /api/v1/assets/correlate-cves/check` and `GET /api/v1/cves/{id}`.
 `check_windows_host` uses `POST /api/v2/assets/check-windows`, which stores nothing about the hosts and needs a
-partner or customer key; trial keys and demo mode cannot use it. It takes at most 25 hosts per call.
+partner, integration testing or customer key; trial keys and demo mode cannot use it. It takes at most 25 hosts per call.
 The batch tools use `POST /api/v1/batches` and `GET /api/v1/batches/{id}` (and `/results`). They need a partner or
 customer key with batch jobs enabled; trial keys and demo mode cannot use them. Results are kept 30 days.
-`search_products` uses `GET /api/v1/catalog/vendors` and `GET /api/v1/catalog/products`. It needs a customer key;
-trial keys, partner keys and demo mode cannot use it.
+`search_products` uses `GET /api/v1/catalog/vendors` and `GET /api/v1/catalog/products`. It needs a customer, partner
+or integration testing key; trial keys and demo mode cannot use it. Integration testing keys (for partners building an
+integration, see [integration testing access](https://breachspider.com/docs/integrations/integration-testing/)) can use
+every tool except the two batch tools.
 
 ## Install
 
@@ -94,6 +96,20 @@ Every result says so. For your own devices, start a free trial at
 [breachspider.com/developers](https://breachspider.com/developers).
 
 The key is only read from the environment. It is never logged or returned in tool output.
+
+### Integration testing keys
+
+Partners building an integration on BreachSpider get complimentary integration testing access: register at
+[breachspider.com/developers/start?for=partner](https://breachspider.com/developers/start?for=partner), tell your
+BreachSpider contact the email you used, and make your key at
+[breachspider.com/developers/billing](https://breachspider.com/developers/billing) once the access is approved
+([guide](https://breachspider.com/docs/integrations/integration-testing/)). It lasts 30 days with 5,000 device checks,
+200 devices per request, 30 requests a minute and 2 keys; it is never charged and never converts to a paid plan.
+
+With an integration testing key, `correlate_devices`, `check_changes`, `get_fix_plan`, `lookup_cve`,
+`check_windows_host` and `search_products` work. `submit_device_batch` and `get_device_batch` do not: batch jobs are
+not included. The server then tells the agent that the key is valid and the action is not included, with
+`retry_guidance` action `contact_us`, so the agent never retries or blames the key.
 
 ## Setup
 
