@@ -190,6 +190,13 @@ def agent_sentence(g: Dict[str, Any], e: Optional[Exception] = None, demo: bool 
         if code == "CREDITS_EXHAUSTED":
             return ("Do not retry this call; the account has no device checks left for it. "
                     "Tell the user to see their plan and options at https://breachspider.com/developers/billing.")
+        if code == "PLAN_NO_BATCH":                     # 2026-12-06: Developer has no batch jobs; the key is valid
+            per = detail.get("per_request")
+            return ("Do not retry this call; batch jobs are not included in the user's current BreachSpider plan "
+                    "(they are included from the Professional plan). The key is valid: check the inventory with "
+                    "correlate_devices in calls of " + (f"at most {per}" if per else "a few") + " devices instead, and tell "
+                    "the user they can upgrade where they subscribed (AWS Marketplace or "
+                    "https://breachspider.com/developers/billing).")
         if code in ("PARTNER_SCOPE", "TRIAL_SCOPE"):
             return ("Do not retry this call; this key cannot use this endpoint. "
                     "Tell the user to ask BreachSpider for a key with wider access.")

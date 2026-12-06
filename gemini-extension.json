@@ -1,6 +1,6 @@
 {
   "name": "breachspider",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Exact firmware-to-CVE matching for ICS/OT and IT devices, with vendor-cited fixes. No CPE needed.",
   "mcpServers": {
     "breachspider": {

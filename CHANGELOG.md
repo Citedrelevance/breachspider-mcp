@@ -2,6 +2,14 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.7 (2026-12-06)
+
+### Fixed
+- A batch refused with 403 `PLAN_NO_BATCH` (the user's plan, such as Developer, does not include batch jobs) now tells
+  the agent that the key is valid, that batch jobs are included from the Professional plan, and to check the inventory
+  with `correlate_devices` in calls of at most the plan's per-request size instead. `retry_guidance` is
+  `{"retryable": false, "action": "contact_us"}`, as the API sends it.
+
 ## 0.3.6 (2026-12-06)
 
 ### Fixed

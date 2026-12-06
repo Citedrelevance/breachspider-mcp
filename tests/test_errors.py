@@ -367,3 +367,17 @@ def test_integration_scope_on_lookup_is_scope_not_bad_key(keyed_server, mocked):
                url=f"{BASE}/api/v1/cves/CVE-2024-9137", method=responses.GET)
     assert "not included in integration testing" in msg and "check BREACHSPIDER_API_KEY" not in msg
     assert _guidance_line(msg)["action"] == "contact_us"
+
+
+def test_plan_without_batches_names_the_plan_and_keeps_the_key(keyed_server, mocked):
+    """2026-12-06: a Developer key gets 403 PLAN_NO_BATCH; the agent is told the plan, not to retry, not a bad key."""
+    detail = {"code": "PLAN_NO_BATCH", "message": "Batch jobs are not included in the Developer plan.",
+              "plan": "api_developer", "required_plan": "api_professional", "per_request": 25}
+    body = error_body("PLAN_NO_BATCH", "Batch jobs are not included in the Developer plan.", detail)
+    body["error"].update({"retryable": False, "retry_after_seconds": None, "action": "contact_us"})
+    msg = _err(keyed_server, mocked, 403, body, tool="submit_device_batch",
+               args={"assets": [{"vendor": "Moxa", "product": "EDS-518A", "version": "V3.5"}]},
+               url=f"{BASE}/api/v1/batches", method=responses.POST)
+    assert "not included in the user's current BreachSpider plan" in msg and "Professional plan" in msg
+    assert "at most 25" in msg and "check BREACHSPIDER_API_KEY" not in msg and "enable them" not in msg
+    assert _guidance_line(msg) == {"retryable": False, "retry_after_seconds": None, "action": "contact_us"}
