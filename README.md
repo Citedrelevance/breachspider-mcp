@@ -88,7 +88,9 @@ To check your own devices, [start a free 14 day trial](https://breachspider.com/
 ## API key
 
 Set `BREACHSPIDER_API_KEY` to your key. Get a free 14 day trial key at
-[breachspider.com/developers/start](https://breachspider.com/developers/start).
+[breachspider.com/developers/start](https://breachspider.com/developers/start). API plan customers make, rotate and
+revoke keys on the developer dashboard at
+[breachspider.com/developers/billing](https://breachspider.com/developers/billing).
 
 With no key the server runs in **demo mode: public example access only**, using a short lived public demo token.
 Every result says so. For your own devices, start a free trial at
@@ -123,7 +125,9 @@ not included. The server then tells the agent that the key is valid and the acti
 
 It connects to `https://mcp.breachspider.com/mcp`; you sign in to BreachSpider in the browser the first time and
 approve the access. It also adds a skill that tells Claude when to use the tools and how to report results that need
-review. You can remove the connection at any time under Integrations > Connected apps in the BreachSpider app.
+review. You can remove the connection at any time on the
+[Integrations page](https://breachspider.com/app/integrations), under **Connected apps** (linked from the developer
+dashboard).
 
 **Local server.** With the key in your shell's `BREACHSPIDER_API_KEY` variable:
 

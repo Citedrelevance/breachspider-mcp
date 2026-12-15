@@ -2,6 +2,13 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.8 (2026-12-15)
+
+### Documentation
+- API plan customers make, rotate and revoke keys on the developer dashboard (breachspider.com/developers/billing).
+- Connected apps from the hosted server are removed on the Integrations page, linked from the developer dashboard.
+  No code behavior changed.
+
 ## 0.3.7 (2026-12-06)
 
 ### Fixed
