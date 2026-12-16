@@ -1,0 +1,95 @@
+{
+ "api": {
+  "version": "1.0.0",
+  "request_id": "bs-req-0f9fe4ed7641",
+  "timestamp": "2026-12-16T01:56:11.177209Z",
+  "processing_ms": 4
+ },
+ "data": {
+  "format": "CycloneDX",
+  "spec_version": "1.5",
+  "components_total": 4,
+  "components_mapped": 3,
+  "components_skipped": 1,
+  "unique_assets": 3,
+  "assets": [
+   {
+    "asset_id": "c1",
+    "vendor": "Moxa",
+    "product": "EDS-518A",
+    "version": "V3.5",
+    "product_type": "Firmware"
+   },
+   {
+    "asset_id": "c2",
+    "vendor": "openssl",
+    "product": "openssl",
+    "version": "1.1.1k"
+   },
+   {
+    "asset_id": "c3",
+    "vendor": "busybox",
+    "product": "busybox",
+    "version": "1.31.1"
+   }
+  ],
+  "components": [
+   {
+    "index": 0,
+    "ref": "fw",
+    "name": "EDS-518A",
+    "version": "V3.5",
+    "asset_id": "c1",
+    "primary": true,
+    "mapped_from": "supplier",
+    "purl": null,
+    "cpe": null,
+    "warnings": []
+   },
+   {
+    "index": 1,
+    "ref": "ssl",
+    "name": "openssl",
+    "version": "1.1.1k",
+    "asset_id": "c2",
+    "primary": false,
+    "mapped_from": "cpe",
+    "purl": null,
+    "cpe": "cpe:2.3:a:openssl:openssl:1.1.1k:*:*:*:*:*:*:*",
+    "warnings": []
+   },
+   {
+    "index": 2,
+    "ref": "bb",
+    "name": "busybox",
+    "version": "1.31.1",
+    "asset_id": "c3",
+    "primary": false,
+    "mapped_from": "name",
+    "purl": "pkg:generic/busybox@1.31.1",
+    "cpe": null,
+    "warnings": [
+     {
+      "code": "VENDOR_FROM_NAME",
+      "message": "The component names no supplier and has no CPE; its name was used as the vendor."
+     }
+    ]
+   }
+  ],
+  "skipped": [
+   {
+    "index": 3,
+    "ref": "cfg",
+    "name": "startup.cfg",
+    "version": null,
+    "reason": "TYPE_NOT_ASSESSED"
+   }
+  ]
+ },
+ "meta": {
+  "device_checks": 0
+ },
+ "_links": {
+  "self": "/api/v1/assets/sbom-to-assets"
+ }
+}

@@ -2,6 +2,17 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.9 (2026-12-16)
+
+### Added
+- `check_sbom`: check every unique component of a CycloneDX (JSON 1.2 to 1.6) or SPDX (JSON 2.2, 2.3; SPDX 3.0 JSON-LD)
+  software bill of materials, with the SBOM entries each result covers, the document summary and skipped components.
+  Locally it takes a file path (`sbom_path`) or the document (`sbom_json`); the hosted server takes `sbom_json` only
+  (up to 200 KB, at most 25 unique components per call).
+- `read_sbom`: the SBOM read into device records without checking them (no device checks).
+- A local file is sent only when it parses as a CycloneDX or SPDX JSON document; XML and SPDX tag-value are refused
+  client-side with conversion advice, and nothing is sent.
+
 ## 0.3.8 (2026-12-15)
 
 ### Documentation

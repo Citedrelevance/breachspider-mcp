@@ -26,6 +26,10 @@ strings needed.
 | `submit_device_batch` | `assets` (as for `correlate_devices`, up to 5,000); optional `max_findings` (default 10) | Queues one batch job for a long inventory and returns a `job_id` at once. The same list sent again within 24 hours returns the original job, so a retry never charges twice |
 | `get_device_batch` | `job_id`; optional `cursor`, `page_size` (default 20, at most 50) | Progress while the job runs; once finished, the summary and a page of results (each the same as a `correlate_devices` result) with `next_cursor` |
 | `search_products` | `vendor`; optional `product` (part of the name) | How the catalog names a vendor and its products: up to 3 vendors, each with up to 15 products and their CVE counts. Only products with at least one CVE are listed, so it never answers whether a device is affected (use `correlate_devices` for that) |
+| `check_sbom` | `sbom_path` (a local CycloneDX or SPDX JSON file) or `sbom_json` (the document); optional `confirmed_only`, `known_exploited_only`, `fix_available_only`, `max_findings` | Every unique component of a software bill of materials checked like `correlate_devices` (one device check each; identical components count once), each result with the SBOM entries it covers (`sbom_components`), plus the document summary and skipped components with a reason. At most 200 unique components per call (25 on the hosted server) |
+| `read_sbom` | `sbom_path` or `sbom_json` | The SBOM read into device records with the entries each covers, without checking them: no device checks are used |
+
+The SBOM tools read CycloneDX JSON (1.2 to 1.6), SPDX JSON (2.2, 2.3) and SPDX 3.0 JSON-LD; convert XML or SPDX tag-value files to JSON first. A local file is read only if it is a CycloneDX or SPDX JSON document; anything else is refused and nothing is sent. The hosted server takes the document as `sbom_json` (up to 200 KB), since it cannot read your files. They use `POST /api/v1/assets/correlate-sbom` and `POST /api/v1/assets/sbom-to-assets`; demo mode cannot use them. Nothing is stored, and people, email addresses and network identifiers in an SBOM are never used or returned.
 
 All are read only except `submit_device_batch`, which queues a job and uses the key's quota. The first four use the three endpoints a trial key can call:
 `POST /api/v1/assets/correlate-cves`, `POST /api/v1/assets/correlate-cves/check` and `GET /api/v1/cves/{id}`.
@@ -190,6 +194,12 @@ Runnable examples for LangChain / LangGraph, the OpenAI Agents SDK, Google ADK, 
 
 The agent calls `correlate_devices` and answers with three CVEs, all fixed by security patch 3.11.2, citing
 Moxa advisory MPSA-241156.
+
+> Check ./gateway-firmware.cdx.json for vulnerabilities. Which components have known-exploited CVEs, and which
+> components could you not identify?
+
+The agent calls `check_sbom` with the file path, lists the findings per component with the SBOM entries they cover,
+and lists unresolved and skipped components separately instead of calling them clean.
 
 > Is our Windows Server 2019 Standard on build 10.0.17763.6189 with KB5041578 installed missing any security
 > updates? Which known-exploited CVEs are still open, and which update closes them?

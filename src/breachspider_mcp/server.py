@@ -16,7 +16,9 @@ and ones that need a partner or customer key:
 import datetime as dt
 import hashlib
 import json as _json
+import os
 import re
+from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
 import anyio
@@ -42,6 +44,10 @@ MAX_BATCH_DEVICES = 5000
 BATCH_PAGE_MAX = 50
 CATALOG_VENDORS_PATH = "/api/v1/catalog/vendors"
 CATALOG_PRODUCTS_PATH = "/api/v1/catalog/products"
+SBOM_CORRELATE_PATH = "/api/v1/assets/correlate-sbom"
+SBOM_CONVERT_PATH = "/api/v1/assets/sbom-to-assets"
+SBOM_MAX_BYTES = 10 * 1024 * 1024        # the API's request body limit
+HOSTED_SBOM_MAX_BYTES = 200 * 1024       # the hosted server accepts 256 KB requests (app and nginx); larger SBOMs go through the API or SDK
 _JOB_ID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _BATCH_FINAL = ("succeeded", "partial", "failed", "cancelled")
 _BATCH_404 = {
@@ -74,6 +80,9 @@ It stores nothing. Report needs review and hosts that are not patch resolved hon
 * When a tool call fails, read the retry_guidance at the end of the error. Never retry when retryable is false; \
 follow action instead (fix_input, reduce_batch, use_different_key, contact_us, wait_until_reset). When retryable \
 is true, wait retry_after_seconds before retrying.
+* For a software bill of materials (CycloneDX or SPDX JSON) use check_sbom: each unique component is checked like a \
+device and lists the SBOM entries it covers. read_sbom shows the mapping without using device checks. List \
+unresolved components separately; never call them clean.
 * For long inventories (hundreds or thousands of devices) use submit_device_batch, then get_device_batch with the \
 job_id until the job is finished, reading results page by page with next_cursor. It needs a key with batch jobs \
 enabled. Each result has the same honesty rules as correlate_devices.
@@ -194,6 +203,43 @@ def _correlate_body(assets, *, page_size: int, page: int = 1, confirmed_only=Fal
     if fix_available_only:
         options["fix_available_only"] = True
     return {"assets": assets, "options": options}
+
+
+def _size(n: int) -> str:
+    return f"{n // (1024 * 1024)} MB" if n >= 1024 * 1024 else f"{n // 1024} KB"
+
+
+def _sbom_kind(doc: Any) -> Optional[str]:
+    """CycloneDX / SPDX (2.x JSON or 3.0 JSON-LD) by their marker fields; None for anything else."""
+    if not isinstance(doc, dict):
+        return None
+    if str(doc.get("bomFormat") or "").lower() == "cyclonedx":
+        return "CycloneDX"
+    if str(doc.get("spdxVersion") or "").upper().startswith("SPDX-"):
+        return "SPDX"
+    ctx = doc.get("@context")
+    ctx = " ".join(ctx) if isinstance(ctx, list) else str(ctx or "")
+    if "spdx.org/rdf/3" in ctx and isinstance(doc.get("@graph"), list):
+        return "SPDX"
+    return None
+
+
+def _sbom_component(c: Dict[str, Any]) -> Dict[str, Any]:
+    return shaping._drop_empty({"name": c.get("name"), "version": c.get("version"), "ref": c.get("ref"),
+                                "primary": c.get("primary") or None, "mapped_from": c.get("mapped_from"),
+                                "warnings": [w.get("code") if isinstance(w, dict) else w for w in c.get("warnings") or []]})
+
+
+def _sbom_summary(d: Dict[str, Any]) -> Dict[str, Any]:
+    keep = ("format", "spec_version", "components_total", "components_mapped", "components_skipped", "unique_assets")
+    out = {k: d.get(k) for k in keep if d.get(k) is not None}
+    skipped = d.get("skipped") or []
+    if skipped:
+        out["skipped"] = [shaping._drop_empty({"index": x.get("index"), "ref": x.get("ref"), "name": x.get("name"),
+                                               "reason": x.get("reason")}) for x in skipped[:50]]
+        if len(skipped) > 50:
+            out["skipped_more"] = len(skipped) - 50
+    return out
 
 
 class HostedDevice(Device):
@@ -671,6 +717,156 @@ def build_server(api: Optional[API] = None, *, hosted: bool = False,
                     "inventory's own names: it says so when it cannot match the product, and never reads that as clean.")
         return _envelope(api, {"query": {"vendor": shaping.cap(v, 100), "product": shaping.cap(p, 100) or None},
                                "vendors": out_vendors, "note": note}, {})
+
+
+    # ------------------------------------------------------------ SBOM input (CycloneDX and SPDX)
+
+    def _load_sbom(sbom_path: Optional[str], sbom_json: Any) -> Dict[str, Any]:
+        """Read and recognise the SBOM before anything is sent. A file that is not a CycloneDX or SPDX JSON document
+        is refused and nothing is sent, so a wrong path never uploads an unrelated file."""
+        if api.demo:
+            raise _fail(f"SBOM checks are not available in {DEMO_NOTICE}. They need an API key: {DEVELOPERS_URL}",
+                        "use_different_key")
+        if bool(sbom_path) == (sbom_json is not None):
+            raise _fail("Send exactly one of sbom_path (a local file) or sbom_json (the SBOM document)." if not hosted
+                        else "Send the SBOM document as sbom_json.", "fix_input")
+        limit = HOSTED_SBOM_MAX_BYTES if hosted else SBOM_MAX_BYTES
+        if sbom_path:
+            p = Path(os.path.expanduser(sbom_path))
+            if not p.is_file():
+                raise _fail(f"No file at {sbom_path}. Give the full path to a CycloneDX or SPDX JSON file.", "fix_input")
+            if p.stat().st_size > limit:
+                raise _fail(f"The file is {p.stat().st_size // 1024} KB; SBOM requests are limited to {_size(limit)}.", "fix_input")
+            text = p.read_text(encoding="utf-8", errors="replace")
+        elif isinstance(sbom_json, str):
+            text = sbom_json
+        else:
+            text = None
+            doc = sbom_json
+        if text is not None:
+            if len(text.encode("utf-8")) > limit:
+                raise _fail(f"The SBOM is larger than {_size(limit)}. " + (
+                    "On this hosted server, check large SBOMs through the BreachSpider API or the Python SDK "
+                    "(client.sbom)." if hosted else "Split it, or use the API directly."), "fix_input")
+            stripped = text.lstrip()
+            if stripped.startswith("<") or stripped[:20].upper().startswith("SPDXVERSION:"):
+                raise _fail("This is an XML or SPDX tag-value SBOM. Convert it to JSON first (CycloneDX CLI: "
+                            "cyclonedx convert; SPDX: pyspdxtools), then send the JSON.", "fix_input")
+            try:
+                doc = _json.loads(text)
+            except ValueError:
+                raise _fail("The SBOM is not valid JSON.", "fix_input") from None
+        if text is None and len(_json.dumps(doc, separators=(",", ":")).encode("utf-8")) > limit:
+            raise _fail(f"The SBOM is larger than {_size(limit)}. " + (
+                "On this hosted server, check large SBOMs through the BreachSpider API or the Python SDK "
+                "(client.sbom)." if hosted else "Split it, or use the API directly."), "fix_input")
+        if not _sbom_kind(doc):
+            raise _fail("This is not a CycloneDX or SPDX JSON document (no bomFormat, spdxVersion or SPDX 3 @context). "
+                        "Nothing was sent.", "fix_input")
+        return doc
+
+    sbom_doc_desc = ("The SBOM document: CycloneDX JSON (1.2 to 1.6), SPDX JSON (2.2, 2.3) or SPDX 3.0 JSON-LD, as "
+                     "an object or as JSON text." + (f" At most {_size(HOSTED_SBOM_MAX_BYTES)} here; "
+                     "check larger SBOMs through the API or SDK." if hosted else " Prefer sbom_path for files."))
+    sbom_common = (
+        " Nothing is stored; people, email addresses and network identifiers in the SBOM are never used or returned. "
+        "XML and SPDX tag-value SBOMs must be converted to JSON first. Coverage is strongest for industrial devices, "
+        "firmware, operating systems, embedded components and anything with a CPE; general application libraries "
+        "are often unresolved. Never call an unresolved component clean: list unresolved components separately."
+        " If a call fails, the error starts with what to do and ends with retry_guidance (retryable, "
+        "retry_after_seconds, action): never retry when retryable is false.")
+    cap_sbom = cap_dev or 200
+
+    async def _check_sbom(sbom_path, sbom_json, confirmed_only, known_exploited_only, fix_available_only,
+                          max_findings, page):
+        doc = _load_sbom(sbom_path, sbom_json)
+        conv = await _call(api, "POST", SBOM_CONVERT_PATH, {"sbom": doc})      # free: counts unique components
+        n = int((conv.get("data") or {}).get("unique_assets") or 0)
+        if n > cap_sbom:
+            raise _fail(f"The SBOM has {n} unique components; this tool checks at most {cap_sbom} per call. Use "
+                        f"read_sbom to get the asset records, then correlate_devices in groups"
+                        + (", or check it through the BreachSpider API or Python SDK (client.sbom.iter_correlate)."
+                           if hosted else " of your plan's per-request limit (client.sbom.iter_correlate in the "
+                                          "Python SDK does this)."), "reduce_batch")
+        body = {"sbom": doc, "options": _correlate_body([], page_size=max_findings, page=page,
+                                                        confirmed_only=confirmed_only,
+                                                        known_exploited_only=known_exploited_only,
+                                                        fix_available_only=fix_available_only)["options"]}
+        resp = await _call(api, "POST", SBOM_CORRELATE_PATH, body)
+        data = resp.get("data") or {}
+        filtered = bool(confirmed_only or known_exploited_only or fix_available_only)
+        results = []
+        for r in data.get("results") or []:
+            shaped = shaping.asset_result(r, filtered)
+            shaped["sbom_components"] = [_sbom_component(c) for c in r.get("sbom_components") or []]
+            results.append(shaped)
+        out = {"sbom": _sbom_summary(data.get("sbom") or {}), "assets_checked": len(results),
+               "by_status": (data.get("summary") or {}).get("by_status"), "results": results}
+        lcs = shaping.lifecycle_summary(data.get("summary") or {})
+        if lcs:
+            out["lifecycle_and_firmware"] = lcs
+        return _envelope(api, out, {})
+
+    async def _read_sbom(sbom_path, sbom_json):
+        doc = _load_sbom(sbom_path, sbom_json)
+        d = (await _call(api, "POST", SBOM_CONVERT_PATH, {"sbom": doc})).get("data") or {}
+        comps: Dict[str, list] = {}
+        for c in d.get("components") or []:
+            comps.setdefault(c.get("asset_id"), []).append(_sbom_component(c))
+        assets = [dict(a, sbom_components=comps.get(a.get("asset_id"), [])) for a in d.get("assets") or []]
+        return _envelope(api, {"sbom": _sbom_summary(d), "assets": assets[:500],
+                               **({"assets_more": len(assets) - 500} if len(assets) > 500 else {})}, {})
+
+    check_desc = (
+        "Check every component of a software bill of materials (SBOM) for CVEs at its exact version. Each unique "
+        "component (vendor, product, version, read from its CPE, supplier, package group or name) is checked like "
+        "correlate_devices and costs one device check; identical components count once. Returns sbom (format, "
+        "version, counts, skipped components with a reason) and, per unique component, the same fields as "
+        "correlate_devices plus sbom_components (the SBOM entries it covers, with mapped_from and warnings such as "
+        f"VENDOR_FROM_NAME or DISTRIBUTION_PACKAGE). At most {cap_sbom} unique components per call; use read_sbom "
+        "first for large SBOMs." + sbom_common)
+    read_desc = (
+        "Read an SBOM into device records without checking them: no device checks are used. Returns the summary, "
+        "skipped components with a reason, and each unique asset (vendor, product, version) with the SBOM entries it "
+        "covers. Use it to review the mapping, or to split a large SBOM for correlate_devices or submit_device_batch."
+        + sbom_common)
+    F = Field
+    if hosted:
+        @mcp.tool(title="Check an SBOM for CVEs", annotations=_READ_ONLY, structured_output=False, description=check_desc)
+        async def check_sbom(
+            sbom_json: Annotated[Any, F(description=sbom_doc_desc)],
+            confirmed_only: Annotated[bool, F(description="Only CVEs confirmed for this version by a version range.")] = False,
+            known_exploited_only: Annotated[bool, F(description="Only known-exploited CVEs.")] = False,
+            fix_available_only: Annotated[bool, F(description="Only CVEs with a fix available.")] = False,
+            max_findings: Annotated[int, F(ge=1, le=MAX_FINDINGS, description="Findings returned per component, highest priority first.")] = 25,
+            page: Annotated[int, F(ge=1, le=1000, description="Page of findings, for components with has_more true. Keep max_findings the same.")] = 1,
+        ) -> Dict[str, Any]:
+            return await _check_sbom(None, sbom_json, confirmed_only, known_exploited_only, fix_available_only, max_findings, page)
+
+        @mcp.tool(title="Read an SBOM (no checks)", annotations=_READ_ONLY, structured_output=False, description=read_desc)
+        async def read_sbom(sbom_json: Annotated[Any, F(description=sbom_doc_desc)]) -> Dict[str, Any]:
+            return await _read_sbom(None, sbom_json)
+    else:
+        path_desc = "Path to a local CycloneDX or SPDX JSON file, for example ./firmware.cdx.json. The file is read only if it is a CycloneDX or SPDX JSON document."
+
+        @mcp.tool(title="Check an SBOM for CVEs", annotations=_READ_ONLY, structured_output=False, description=check_desc)
+        async def check_sbom(
+            sbom_path: Annotated[Optional[str], F(description=path_desc)] = None,
+            sbom_json: Annotated[Any, F(description=sbom_doc_desc)] = None,
+            confirmed_only: Annotated[bool, F(description="Only CVEs confirmed for this version by a version range.")] = False,
+            known_exploited_only: Annotated[bool, F(description="Only known-exploited CVEs.")] = False,
+            fix_available_only: Annotated[bool, F(description="Only CVEs with a fix available.")] = False,
+            max_findings: Annotated[int, F(ge=1, le=MAX_FINDINGS, description="Findings returned per component, highest priority first.")] = 25,
+            page: Annotated[int, F(ge=1, le=1000, description="Page of findings, for components with has_more true. Keep max_findings the same.")] = 1,
+        ) -> Dict[str, Any]:
+            return await _check_sbom(sbom_path, sbom_json, confirmed_only, known_exploited_only, fix_available_only, max_findings, page)
+
+        @mcp.tool(title="Read an SBOM (no checks)", annotations=_READ_ONLY, structured_output=False, description=read_desc)
+        async def read_sbom(
+            sbom_path: Annotated[Optional[str], F(description=path_desc)] = None,
+            sbom_json: Annotated[Any, F(description=sbom_doc_desc)] = None,
+        ) -> Dict[str, Any]:
+            return await _read_sbom(sbom_path, sbom_json)
 
     return mcp
 

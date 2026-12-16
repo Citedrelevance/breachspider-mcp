@@ -165,7 +165,7 @@ def test_non_demo_403_unchanged(keyed_server, mocked):
 def test_every_tool_has_a_title(keyed_server, demo_server):
     for server in (keyed_server, demo_server):
         tools = list_tools(server)
-        assert len(tools) == 8
+        assert len(tools) == 10
         assert all(t.title and t.title.strip() for t in tools), [(t.name, t.title) for t in tools]
 
 
