@@ -2,6 +2,21 @@
 
 All notable changes to the BreachSpider MCP server. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.4.0 (2026-12-24)
+
+### Added
+- `get_fix_plan` and the fix plan in `correlate_devices` now say exactly what each upgrade leaves:
+  `label` (one sentence), `scope` (`known_exploited` or `all`), `device_clear`, and `remaining`: every CVE still
+  matching at the target version, why it is still open, and its other ways out (a later release with what else still
+  matches there, a workaround, a mitigation, a patch, or none on file). Up to 100 are listed; `remaining_total` is
+  always given.
+- `projection`: the counts now and at the target, re-checked with the same matching engine and reconciled by CVE ID.
+- `then`: a later release on the same line, offered only when it leaves fewer CVEs open and no more known-exploited ones.
+
+### Changed
+- `complete` is scoped: on the known-exploited plan it means only those are handled. Use `device_clear` for "nothing
+  left".
+
 ## 0.3.9 (2026-12-16)
 
 ### Added

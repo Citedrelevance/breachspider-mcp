@@ -288,18 +288,39 @@ def fix_groups(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     }) for g in groups or []]
 
 
+REMAINING_MAX = 100
+
+
 def fix_plan(plan: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     plan = plan or {}
 
     def step(s):
         if not s:
             return None
+        rem = s.get("remaining") or []
+        nc = s.get("not_cleared") or []
         return _drop_empty({"fix": s.get("fix"), "source": s.get("source"),
                             "derived_from_range": True if s.get("derived") else None,
+                            # fix plan check 2026-12-24: what the plan covers and what is left, said the same way as
+                            # the API. complete is scoped: known_exploited means only those; device_clear means none.
+                            "scope": s.get("scope"), "label": s.get("label"),
                             "clears": s.get("clears"), "note": cap(s.get("note")),
                             # what stays open at the named version: an agent must never call it fully fixed
-                            "target": s.get("target"), "complete": s.get("complete"),
-                            "not_cleared": (s.get("not_cleared") or [])[:100]})
+                            "target": s.get("target"), "complete": s.get("complete"), "device_clear": s.get("device_clear"),
+                            "projection": s.get("projection"),
+                            "not_cleared": nc[:REMAINING_MAX],
+                            "not_cleared_total": len(nc) if len(nc) > REMAINING_MAX else None,
+                            # every CVE still open at the target, why, and its other ways out (later release,
+                            # workaround, mitigation, patch, or none on file). Listed in full up to the cap; the total
+                            # is always given, so a clipped list is never read as the whole.
+                            "remaining": [_drop_empty({"cve_id": x.get("cve_id"), "known_exploited": x.get("known_exploited"),
+                                                       "at_target": x.get("at_target"), "why_open": x.get("why_open"),
+                                                       "options": [_drop_empty({k: (cap(v) if k == "action" else v) for k, v in o.items()})
+                                                                   for o in x.get("options") or []]})
+                                          for x in rem[:REMAINING_MAX]],
+                            "remaining_total": len(rem) if rem else None,
+                            "remaining_clipped": True if len(rem) > REMAINING_MAX else None,
+                            "then": s.get("then"), "then_note": cap(s.get("then_note"))})
 
     out = {
         "to_clear_known_exploited": step(plan.get("to_clear_known_exploited")),
